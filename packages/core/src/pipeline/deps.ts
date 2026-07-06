@@ -1,4 +1,4 @@
-import type { Env, RunTrigger } from "@chatot/shared";
+import type { Env, RunTrigger, XPost } from "@chatot/shared";
 import type { AsanaRouting, AsanaSink } from "../asana/index.js";
 import type { ConfigSource } from "../config/index.js";
 import type { DraftLlmClient } from "../draft/index.js";
@@ -60,6 +60,12 @@ export interface PipelineOptions {
   dryRun: boolean;
   /** Scope the run to a single author (by name, handle, or alias). */
   author?: string;
+  /**
+   * Process one supplied post instead of polling X. This exists for hosted
+   * dry-run demos when public scraping is blocked; live side effects are never
+   * allowed for synthetic request payloads.
+   */
+  demoPost?: XPost;
   /** Bypass the poll-interval gate. */
   force?: boolean;
   /** Replay recent posts ignoring the cursor. Defaults on for dry-run/single-author. */

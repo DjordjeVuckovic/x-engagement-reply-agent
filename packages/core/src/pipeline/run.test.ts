@@ -5,7 +5,7 @@ import { loadEnv, memoryConfigSource, type ConfigSource } from "../config/index.
 import type { DraftLlmClient } from "../draft/index.js";
 import type { McpToolCaller, McpToolResult } from "../mcp/index.js";
 import { MemoryStateStore } from "../state/index.js";
-import { FixtureXSource } from "../x/index.js";
+import { FixtureXSource, type XSource } from "../x/index.js";
 import type { XPost } from "@chatot/shared";
 import { fixedClock, steppingClock } from "./clock.js";
 import { buildLimits, type PipelineDeps, type PipelineOptions } from "./deps.js";
@@ -227,6 +227,69 @@ describe("runPipeline — gates", () => {
       expect(post.reason).toBe("no-article-match");
       expect(post.asana).toBeUndefined();
     }
+  });
+
+  it("processes a supplied demo post without polling X", async () => {
+    const stateStore = new MemoryStateStore();
+    const noPollSource: XSource = {
+      latestPosts: () => {
+        throw new Error("demo post mode should not poll X");
+      },
+      postsByIds: () => Promise.resolve([]),
+    };
+    const demoPost = mkPost("900", "external");
+
+    const summary = await runPipeline(
+      makeDeps({ stateStore, xSource: noPollSource }),
+      opts({ author: "alice", demoPost })
+    );
+
+    expect(summary.posts).toHaveLength(1);
+    expect(summary.authorsPolled).toEqual([
+      {
+        author: "Alice",
+        handle: "alice",
+        active: true,
+        bootstrapped: false,
+        cursorBefore: null,
+        cursorAfter: "900",
+        fetched: 1,
+        newPosts: 1,
+        deferred: 0,
+        processed: 1,
+      },
+    ]);
+    expect(summary.posts[0]?.sourceUri).toBe(demoPost.sourceUri);
+  });
+
+  it("creates a live task for an authenticated demo post, recording dedupe without advancing cursors", async () => {
+    const stateStore = new MemoryStateStore();
+    const deps = makeDeps({ stateStore, asanaSink: createdSink });
+
+    const summary = await runPipeline(
+      deps,
+      opts({ dryRun: false, force: true, demoPost: mkPost("901", "external") })
+    );
+
+    expect(summary.posts).toHaveLength(1);
+    expect(summary.posts[0]?.status).toBe("tasked");
+    expect(summary.posts[0]?.asana?.mode).toBe("created");
+
+    // Dedupe keys recorded so a re-run does not duplicate the task...
+    const state = await stateStore.loadState();
+    expect(state.taskedStatusIds).toContain("901");
+    expect(state.taskedSourceUris.length).toBeGreaterThan(0);
+    // ...but a demo post never advances the polling cursors.
+    expect(state.cursor).toBe(0);
+    expect(state.lastSeenStatusIdByHandle).toEqual({});
+
+    // Re-running the same demo post live dedupes instead of re-tasking.
+    const rerun = await runPipeline(
+      deps,
+      opts({ dryRun: false, force: true, demoPost: mkPost("901", "external"), runKey: "r2" })
+    );
+    expect(rerun.posts[0]?.status).toBe("skipped");
+    expect(rerun.posts[0]?.reason).toBe("already-tasked");
   });
 });
 

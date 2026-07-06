@@ -3,6 +3,8 @@ import { Logger } from "@aws-lambda-powertools/logger";
 import { Metrics, MetricUnit } from "@aws-lambda-powertools/metrics";
 import { Tracer } from "@aws-lambda-powertools/tracer";
 import { loadConfig, runPipeline } from "@chatot/core";
+import { normalizeHandle, type PostContentType, type XPost } from "@chatot/shared";
+import { createHash } from "node:crypto";
 import { z } from "zod";
 import { renderDashboardHtml } from "./api/dashboard.js";
 import {
@@ -30,6 +32,17 @@ const metrics = new Metrics({ namespace: "ChatotAgent", serviceName: SERVICE_NAM
 const RunRequestSchema = z.object({
   author: z.string().trim().min(1).optional(),
   backfill: z.boolean().optional(),
+  demoPost: z
+    .object({
+      text: z.string().trim().min(1),
+      sourceUri: z.string().trim().url().optional(),
+      statusId: z.string().trim().min(1).optional(),
+      authorHandle: z.string().trim().min(1).optional(),
+      authorName: z.string().trim().min(1).optional(),
+      header: z.string().trim().min(1).optional(),
+      contentType: z.enum(["post", "article", "reply", "quote", "reference"]).optional(),
+    })
+    .optional(),
   dryRun: z.boolean().optional(),
   force: z.boolean().optional(),
   runToken: z.string().trim().optional(),
@@ -47,11 +60,81 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/**
+ * Start a tracing subsegment defensively. `tracer.getSegment()` throws when the
+ * function has no active X-Ray context (the default without Active Tracing), so
+ * a bare call would crash the whole invocation into a plain 500 before the
+ * handler's try/catch can run.
+ */
+function startSegment() {
+  try {
+    return tracer.getSegment()?.addNewSubsegment("chatot-handler");
+  } catch {
+    return undefined;
+  }
+}
+
+function truncateHeader(text: string): string {
+  const compact = text.replace(/\s+/g, " ").trim();
+  if (compact.length <= 92) return compact;
+  return `${compact.slice(0, 89).trimEnd()}...`;
+}
+
+function hashStatusId(text: string): string {
+  const hex = createHash("sha256").update(text).digest("hex").slice(0, 15);
+  return BigInt(`0x${hex}`).toString(10);
+}
+
+function parseXUrl(value: string | undefined): {
+  readonly sourceUri?: string;
+  readonly statusId?: string;
+  readonly authorHandle?: string;
+} {
+  if (!value) return {};
+  try {
+    const url = new URL(value);
+    const parts = url.pathname.split("/").filter(Boolean);
+    const statusIndex = parts.findIndex((part) => part === "status");
+    const statusId = statusIndex >= 0 ? parts[statusIndex + 1] : undefined;
+    const authorHandle = parts[0] ? normalizeHandle(parts[0]) : undefined;
+    return {
+      sourceUri: url.toString(),
+      statusId,
+      authorHandle,
+    };
+  } catch {
+    return {};
+  }
+}
+
+function buildDemoPost(input: z.infer<typeof RunRequestSchema>["demoPost"]): XPost | undefined {
+  if (!input) return undefined;
+  const parsedUrl = parseXUrl(input.sourceUri);
+  const authorHandle = normalizeHandle(
+    input.authorHandle ?? parsedUrl.authorHandle ?? "demo-author"
+  );
+  const statusId = input.statusId ?? parsedUrl.statusId ?? hashStatusId(input.text);
+  const sourceUri = input.sourceUri ?? `https://x.com/${authorHandle}/status/${statusId}`;
+  const contentType: PostContentType = input.contentType ?? "post";
+
+  return {
+    sourceUri,
+    statusId,
+    header: input.header ?? truncateHeader(input.text),
+    text: input.text,
+    contentType,
+    authorHandle,
+    authorName: input.authorName ?? authorHandle,
+    references: [],
+  };
+}
+
 async function executeRun(input: {
   readonly runKey: string;
   readonly dryRun: boolean;
   readonly trigger: "api" | "schedule";
   readonly author?: string;
+  readonly demoPost?: XPost;
   readonly force?: boolean;
   readonly backfill?: boolean;
 }) {
@@ -67,6 +150,7 @@ async function executeRun(input: {
     const run = await runPipeline(runtime.deps, {
       dryRun: input.dryRun,
       author: input.author,
+      demoPost: input.demoPost,
       force: input.force,
       backfill: input.backfill,
       trigger: input.trigger,
@@ -142,6 +226,11 @@ async function runResponse(event: HttpEvent): Promise<HttpResponse> {
   }
 
   const token = parsed.data.runToken ?? header(event, "x-run-token");
+  const demoPost = buildDemoPost(parsed.data.demoPost);
+  // A run goes live only when the caller explicitly opts out of dry-run AND
+  // authenticates with the secret run token (with live armed). This holds for
+  // both a polled watchlist run and an operator-injected demo post — the public
+  // dashboard has no token, so it is always forced to a safe dry-run.
   const liveRequested = parsed.data.dryRun === false;
   const liveAllowed = Boolean(env.ALLOW_LIVE && env.RUN_TOKEN && token === env.RUN_TOKEN);
   const dryRun = liveRequested ? !liveAllowed : true;
@@ -150,6 +239,7 @@ async function runResponse(event: HttpEvent): Promise<HttpResponse> {
     dryRun,
     trigger: "api",
     author: parsed.data.author,
+    demoPost,
     force: parsed.data.force,
     backfill: parsed.data.backfill,
   });
@@ -157,6 +247,7 @@ async function runResponse(event: HttpEvent): Promise<HttpResponse> {
   return json(200, {
     run,
     liveRequestDenied: liveRequested && !liveAllowed,
+    demoPostDryRunForced: Boolean(demoPost && parsed.data.dryRun === false && dryRun),
   });
 }
 
@@ -191,7 +282,7 @@ async function handleHttp(event: HttpEvent): Promise<HttpResponse> {
 
 export async function handler(event: unknown, context: Context): Promise<HttpResponse> {
   logger.addContext(context);
-  const segment = tracer.getSegment()?.addNewSubsegment("chatot-handler");
+  const segment = startSegment();
 
   try {
     if (isHttpEvent(event)) {

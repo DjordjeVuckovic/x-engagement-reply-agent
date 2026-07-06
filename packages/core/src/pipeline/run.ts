@@ -37,6 +37,16 @@ function matchesAuthorFilter(watch: WatchAuthor, filter: string): boolean {
   );
 }
 
+function selectDemoWatch(
+  activeAuthors: readonly WatchAuthor[],
+  authorFilter: string | undefined
+): WatchAuthor | undefined {
+  if (authorFilter) {
+    return activeAuthors.find((author) => matchesAuthorFilter(author, authorFilter));
+  }
+  return activeAuthors.find((author) => !author.excludeFromTasking) ?? activeAuthors[0];
+}
+
 function aggregateSkips(posts: readonly PostOutcome[], extra: readonly string[]): ReasonCount[] {
   const counts = new Map<string, number>();
   const bump = (reason: string) => counts.set(reason, (counts.get(reason) ?? 0) + 1);
@@ -125,6 +135,56 @@ export async function runPipeline(
 
   try {
     const state = await stateStore.loadState();
+    const activeAuthors = config.watchlist.authors.filter((a) => a.active);
+
+    if (options.demoPost) {
+      const watch = selectDemoWatch(activeAuthors, options.author);
+      if (!watch) {
+        const summary = finalize([options.author ? "author-not-found" : "watchlist-empty"]);
+        await stateStore.saveRun(summary);
+        return summary;
+      }
+
+      authorsPolled.push({
+        author: watch.author,
+        handle: watch.handle,
+        active: watch.active,
+        bootstrapped: false,
+        cursorBefore: null,
+        cursorAfter: options.demoPost.statusId || null,
+        fetched: 1,
+        newPosts: 1,
+        deferred: 0,
+        processed: 1,
+      });
+
+      const ctx: ProcessPostContext = {
+        deps,
+        options,
+        settings,
+        prompts: config.prompts,
+        todayDate,
+        taskedSourceUris: new Set(state.taskedSourceUris),
+        taskedStatusIds: new Set(state.taskedStatusIds),
+        warnings,
+      };
+      posts.push(await processPost(options.demoPost, watch, ctx));
+
+      // A live demo post is an authenticated operator one-off: persist dedupe
+      // keys so a re-run won't duplicate the Asana task, but never advance the
+      // author poll cursors — it is not a real poll of the watchlist timeline.
+      if (live) {
+        state.taskedSourceUris = trimRecent([...ctx.taskedSourceUris], 2000);
+        state.taskedStatusIds = trimRecent([...ctx.taskedStatusIds], 2000);
+        state.lastRunStartedAt = startedAt;
+        state.updatedAt = isoOf(clock.now());
+        await stateStore.saveState(state);
+      }
+
+      const summary = finalize();
+      await stateStore.saveRun(summary);
+      return summary;
+    }
 
     // Poll-interval gate (bypassed by dry-run, single-author, and force).
     if (!options.author && !options.dryRun && !options.force) {
@@ -144,7 +204,6 @@ export async function runPipeline(
       return summary;
     }
 
-    const activeAuthors = config.watchlist.authors.filter((a) => a.active);
     const filtered = options.author
       ? activeAuthors.filter((a) => matchesAuthorFilter(a, options.author!))
       : activeAuthors;

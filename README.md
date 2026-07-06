@@ -89,7 +89,7 @@ tasks. The transferable mandates are kept; Chat-SDK ingress is not.
 | `defaultTopK` | 1–20 | 20 | MCP `topK` (README says 40 — clamped to 20). |
 | `asanaTaskSimilarityThreshold` | 0–1 | 0 | Parent-task gate on best raw score (0 = off). |
 | `articleSimilarityThreshold` | 0–1 | 0.7 | Per-article subtask gate on raw score. |
-| `modelId` | ≤120 chars | Claude 3.5 Sonnet (Bedrock) | Drafting model / inference profile. |
+| `modelId` | ≤120 chars | Claude Sonnet 4.5 (Bedrock) | Drafting model / inference profile. |
 
 Out-of-range values are clamped, not rejected (mirrors the reference).
 
@@ -194,6 +194,11 @@ advance live cursors. Use `pnpm run:local -- --author=balajis --fixture` for the
 fastest terminal-only fixture check. `X_SOURCE=fixture pnpm serve:local` is useful
 for loading the dashboard shell without network, but it will not have seeded
 fixture posts.
+
+The dashboard also supports a single-post dry-run fallback: paste post text plus
+an optional X URL/handle when public scraping is rate-limited. The request is
+forced to dry-run and still exercises MCP matching, drafting, thresholding,
+Asana task rendering, and run history.
 
 ## Deployment
 

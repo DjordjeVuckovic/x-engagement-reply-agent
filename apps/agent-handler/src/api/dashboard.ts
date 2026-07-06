@@ -64,15 +64,16 @@ export function renderDashboardHtml(): string {
     .pill.warn { color: #92400e; border-color: #fde68a; background: #fffbeb; }
     .pill.bad { color: var(--bad); border-color: #fecaca; background: #fef2f2; }
     label { display: grid; gap: 4px; color: var(--muted); font-size: 12px; }
-    input[type="text"], input[type="password"] {
+    input[type="text"], input[type="password"], textarea {
       width: 100%;
-      min-height: 36px;
       border: 1px solid var(--line);
       border-radius: 6px;
       padding: 8px 10px;
       color: var(--ink);
       background: #fff;
     }
+    input[type="text"], input[type="password"] { min-height: 36px; }
+    textarea { min-height: 110px; resize: vertical; }
     label.check { display: flex; flex-direction: row; align-items: center; color: var(--ink); font-size: 13px; }
     button {
       min-height: 36px;
@@ -121,6 +122,15 @@ export function renderDashboardHtml(): string {
             </label>
             <label>Run token
               <input name="runToken" type="password" autocomplete="off" />
+            </label>
+            <label>Single-post text
+              <textarea name="demoPostText" placeholder="Paste X post text for a dry-run demo"></textarea>
+            </label>
+            <label>Single-post URL
+              <input name="demoPostUrl" type="text" placeholder="https://x.com/handle/status/123" />
+            </label>
+            <label>Single-post handle
+              <input name="demoPostAuthorHandle" type="text" placeholder="handle" />
             </label>
             <label class="check"><input name="dryRun" type="checkbox" checked /> Dry-run</label>
             <label class="check"><input name="force" type="checkbox" /> Force</label>
@@ -214,6 +224,9 @@ export function renderDashboardHtml(): string {
 
     function renderPost(post) {
       const asana = post.asana?.rendered;
+      const trace = post.traceUrl
+        ? '<a href="' + escapeHtml(post.traceUrl) + '" target="_blank" rel="noreferrer">trace</a>'
+        : (post.traceId ? '<code>' + escapeHtml(post.traceId) + '</code>' : '');
       const matches = (post.matches ?? []).map((m) =>
         '<tr><td class="score">' + escapeHtml(Number(m.rawScore).toFixed(4)) + '</td><td>' + escapeHtml(m.title) + '<br><a href="' + escapeHtml(m.sourceUri) + '" target="_blank" rel="noreferrer">' + escapeHtml(m.sourceUri) + '</a></td></tr>'
       ).join('');
@@ -224,6 +237,7 @@ export function renderDashboardHtml(): string {
       return '<div class="post stack">' +
         '<div class="row">' + pill('@' + post.authorHandle) + pill(post.status, post.status === 'failed' ? 'bad' : '') + (post.reason ? pill(post.reason, 'warn') : '') + '</div>' +
         '<div><a href="' + escapeHtml(post.sourceUri) + '" target="_blank" rel="noreferrer">' + escapeHtml(post.header) + '</a></div>' +
+        (trace ? '<div class="muted">Trace ' + trace + '</div>' : '') +
         '<table><thead><tr><th>Raw Score</th><th>Match</th></tr></thead><tbody>' + matches + '</tbody></table>' +
         (asana ? '<div><strong>' + escapeHtml(asana.name) + '</strong><br><span class="muted">' + escapeHtml((asana.subtasks ?? []).length + ' approval subtasks') + '</span></div>' : '') +
         drafts +
@@ -240,9 +254,17 @@ export function renderDashboardHtml(): string {
       event.preventDefault();
       $('runButton').disabled = true;
       const form = new FormData(event.currentTarget);
+      const demoPostText = String(form.get('demoPostText') ?? '').trim();
+      const demoPostUrl = String(form.get('demoPostUrl') ?? '').trim();
+      const demoPostAuthorHandle = String(form.get('demoPostAuthorHandle') ?? '').trim();
       const body = {
         author: String(form.get('author') ?? '').trim() || undefined,
         runToken: String(form.get('runToken') ?? '').trim() || undefined,
+        demoPost: demoPostText ? {
+          text: demoPostText,
+          sourceUri: demoPostUrl || undefined,
+          authorHandle: demoPostAuthorHandle || undefined
+        } : undefined,
         dryRun: form.get('dryRun') === 'on',
         force: form.get('force') === 'on',
         backfill: form.get('backfill') === 'on'

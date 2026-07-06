@@ -85,6 +85,17 @@ Output per post: source URI, text, **best raw + 1-100 match scores**, status
 (`tasked` / `skipped: <reason>`), and the would-be Asana parent task + subtask
 count (with the first draft + compose link when subtasks exist).
 
+If public X scraping is blocked during a hosted demo, use the dashboard's
+single-post fields or call `POST /run` with a `demoPost` payload. This still runs
+the same MCP matching, drafting, threshold, Asana rendering, and run-summary path,
+but the server forces the request to dry-run:
+
+```bash
+curl -sS -X POST "$RUNTIME_URL/run" \
+  -H 'content-type: application/json' \
+  -d '{"author":"balajis","demoPost":{"text":"Property records become more useful when ownership, permits, and business activity can be verified together.","sourceUri":"https://x.com/example/status/1234567890","authorHandle":"example"}}'
+```
+
 ---
 
 ## 4. Demo scenarios — reproduce each one locally
@@ -218,6 +229,7 @@ Credentials needed and what each unlocks are tabled in the README.
 | Symptom | Cause / fix |
 |---|---|
 | `Scraper read failed: HTTP 403` | jina.ai rate-limited the session. Use `--fixture`, or wait and retry with `X_SOURCE=scraper`. |
+| Hosted demo blocked by scraping | Paste the post text/URL into the dashboard single-post fields, or use `POST /run` with `demoPost`; it is always dry-run. |
 | Posts show `tasked` but `0 approval subtasks` | Real posts scored below `articleSimilarityThreshold` (0.7). Lower it to 0.5 to see drafts, or use a property-themed post. |
 | `skipped: no-article-match` | The post text returned no Soofi matches (empty/off-topic). Expected. |
 | `skipped: below-task-threshold` | `asanaTaskSimilarityThreshold` gated the parent task. Set it to 0 to always create parents. |
