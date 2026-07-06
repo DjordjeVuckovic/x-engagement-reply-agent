@@ -20,41 +20,66 @@ export interface McpToolCaller {
   close(): Promise<void>;
 }
 
+/** A connected MCP client the caller drives; the real SDK Client satisfies it. */
+export interface McpConnection {
+  callTool(
+    params: { name: string; arguments: Record<string, unknown> },
+    resultSchema?: undefined,
+    options?: { timeout?: number }
+  ): Promise<McpToolResult>;
+  close(): Promise<void>;
+}
+
 export interface SdkCallerOptions {
   endpoint: string;
   bearer?: string;
   timeoutMs?: number;
   clientName?: string;
   clientVersion?: string;
+  /** Test seam: establish a connection. Defaults to a real streamable-HTTP client. */
+  connect?: () => Promise<McpConnection>;
 }
 
 /** Streamable-HTTP MCP client. Lazily connects on first tool call. */
 export class SdkMcpToolCaller implements McpToolCaller {
-  private client: Client | null = null;
-  private connecting: Promise<Client> | null = null;
+  private client: McpConnection | null = null;
+  private connecting: Promise<McpConnection> | null = null;
 
   constructor(private readonly options: SdkCallerOptions) {}
 
-  private connect(): Promise<Client> {
+  private connect(): Promise<McpConnection> {
     if (this.client) return Promise.resolve(this.client);
     if (!this.connecting) {
       this.connecting = (async () => {
-        const url = new URL(this.options.endpoint);
-        const requestInit: RequestInit = {};
-        if (this.options.bearer) {
-          requestInit.headers = { authorization: `Bearer ${this.options.bearer}` };
+        try {
+          const connection = await this.establish();
+          this.client = connection;
+          return connection;
+        } catch (error) {
+          // Reset so a transient connect failure doesn't poison every future
+          // call (e.g. a warm Lambda) with a cached rejected promise.
+          this.connecting = null;
+          throw error;
         }
-        const transport = new StreamableHTTPClientTransport(url, { requestInit });
-        const client = new Client({
-          name: this.options.clientName ?? "chatot-agent",
-          version: this.options.clientVersion ?? "0.1.0",
-        });
-        await client.connect(transport);
-        this.client = client;
-        return client;
       })();
     }
     return this.connecting;
+  }
+
+  private async establish(): Promise<McpConnection> {
+    if (this.options.connect) return this.options.connect();
+    const url = new URL(this.options.endpoint);
+    const requestInit: RequestInit = {};
+    if (this.options.bearer) {
+      requestInit.headers = { authorization: `Bearer ${this.options.bearer}` };
+    }
+    const transport = new StreamableHTTPClientTransport(url, { requestInit });
+    const client = new Client({
+      name: this.options.clientName ?? "chatot-agent",
+      version: this.options.clientVersion ?? "0.1.0",
+    });
+    await client.connect(transport);
+    return client as unknown as McpConnection;
   }
 
   async callTool(name: string, args: Record<string, unknown>): Promise<McpToolResult> {
@@ -62,12 +87,11 @@ export class SdkMcpToolCaller implements McpToolCaller {
       throw new McpQueryError(`Refusing to call non-allowlisted MCP tool: ${name}`);
     }
     const client = await this.connect();
-    const result = await client.callTool(
+    return client.callTool(
       { name, arguments: args },
       undefined,
       this.options.timeoutMs ? { timeout: this.options.timeoutMs } : undefined
     );
-    return result as McpToolResult;
   }
 
   async close(): Promise<void> {

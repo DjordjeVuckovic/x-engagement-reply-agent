@@ -92,3 +92,23 @@ describe("SdkMcpToolCaller access boundary", () => {
     await expect(caller.callTool("addInvestorParagraph", {})).rejects.toThrow(/non-allowlisted/);
   });
 });
+
+describe("SdkMcpToolCaller connection recovery", () => {
+  it("resets after a failed connect so the next call retries instead of staying poisoned", async () => {
+    let attempts = 0;
+    const connect = () => {
+      attempts += 1;
+      if (attempts === 1) return Promise.reject(new Error("transient blip"));
+      return Promise.resolve({
+        callTool: () => Promise.resolve({ content: [{ type: "text", text: "{}" }] }),
+        close: () => Promise.resolve(),
+      });
+    };
+    const caller = new SdkMcpToolCaller({ endpoint: "https://x/mcp", connect });
+
+    await expect(caller.callTool("queryInvestorContent", {})).rejects.toThrow(/transient blip/);
+    const result = await caller.callTool("queryInvestorContent", {});
+    expect(result.content?.[0]?.text).toBe("{}");
+    expect(attempts).toBe(2);
+  });
+});
