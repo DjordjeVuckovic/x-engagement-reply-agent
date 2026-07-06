@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { App } from "aws-cdk-lib";
+import { App, CliCredentialsStackSynthesizer } from "aws-cdk-lib";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { ChatotAgentStack } from "../lib/chatot-agent-stack.js";
@@ -20,6 +20,17 @@ new ChatotAgentStack(app, "ChatotAgentStack", {
     account: process.env.CDK_DEFAULT_ACCOUNT,
     region: process.env.AWS_REGION || "us-east-2",
   },
+  // When the deploying identity can't assume the CDK bootstrap roles (common with
+  // scoped SSO/company profiles), set CDK_CLI_CREDENTIALS=1 to deploy with the
+  // CLI's own credentials directly — no role assumption, no bootstrap-version SSM
+  // check. If the default `cdk-<qualifier>-assets-*` bucket is missing, set
+  // CDK_ASSETS_BUCKET to a bucket you own (create it first with `aws s3 mb`).
+  synthesizer:
+    process.env.CDK_CLI_CREDENTIALS === "1"
+      ? new CliCredentialsStackSynthesizer({
+          fileAssetsBucketName: process.env.CDK_ASSETS_BUCKET || undefined,
+        })
+      : undefined,
   projectName,
   repoRoot,
   scheduleRateMinutes: positiveIntEnv("SCHEDULE_RATE_MINUTES", 15),

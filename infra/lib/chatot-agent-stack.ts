@@ -107,6 +107,12 @@ export class ChatotAgentStack extends Stack {
         format: nodejs.OutputFormat.ESM,
         target: "node22",
         sourceMap: true,
+        // Powertools Tracer pulls in aws-xray-sdk-core → cls-hooked, which uses
+        // CommonJS require() for Node built-ins. An ESM bundle has no require(),
+        // so esbuild's stub throws "Dynamic require of \"util\" is not supported"
+        // at init. Shim require() from import.meta.url so those built-ins resolve.
+        banner:
+          "import { createRequire as __cr } from 'module'; const require = __cr(import.meta.url);",
         commandHooks: {
           beforeBundling: () => [],
           beforeInstall: () => [],
@@ -135,7 +141,9 @@ export class ChatotAgentStack extends Stack {
       authType: lambda.FunctionUrlAuthType.NONE,
       cors: {
         allowedHeaders: ["content-type", "x-run-token"],
-        allowedMethods: [lambda.HttpMethod.GET, lambda.HttpMethod.POST, lambda.HttpMethod.OPTIONS],
+        // Function URL CORS handles OPTIONS preflight automatically; listing it
+        // is rejected (valid: GET, PUT, HEAD, POST, PATCH, DELETE, *).
+        allowedMethods: [lambda.HttpMethod.GET, lambda.HttpMethod.POST],
         allowedOrigins: ["*"],
       },
     });
