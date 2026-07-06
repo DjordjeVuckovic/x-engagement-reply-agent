@@ -7,6 +7,14 @@
 # agent watches — no code change, no admin UI.
 
 authors:
+  - author: "Tad Jovuk"
+    handle: "tadjovuk"
+    company: "dev"
+    aliases:
+      handles: []
+      authors: []
+    active: true
+
   - author: "Balaji Srinivasan"
     handle: "balajis"
     company: "network-state"

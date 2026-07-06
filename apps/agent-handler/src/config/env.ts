@@ -17,9 +17,7 @@ const SECRET_TARGETS: readonly SecretTarget[] = [
   { secretArnEnv: "X_BEARER_TOKEN_SECRET_ARN", targetEnv: "X_BEARER_TOKEN" },
 ];
 
-let cachedEnv: Env | null = null;
 let cachedClient: SecretsManagerClient | null = null;
-const cachedSecrets = new Map<string, string>();
 
 function client(region: string): SecretsManagerClient {
   cachedClient ??= new SecretsManagerClient({ region });
@@ -27,14 +25,10 @@ function client(region: string): SecretsManagerClient {
 }
 
 async function resolveSecretString(arn: string, region: string): Promise<string | undefined> {
-  const cached = cachedSecrets.get(arn);
-  if (cached !== undefined) return cached;
-
   const response = await client(region).send(new GetSecretValueCommand({ SecretId: arn }));
   const value = response.SecretString?.trim();
   if (!value) return undefined;
 
-  cachedSecrets.set(arn, value);
   return value;
 }
 
@@ -44,8 +38,6 @@ async function resolveSecretString(arn: string, region: string): Promise<string 
  * Secrets Manager before the shared EnvSchema validates the final shape.
  */
 export async function loadRuntimeEnv(source: NodeJS.ProcessEnv = process.env): Promise<Env> {
-  if (cachedEnv && source === process.env) return cachedEnv;
-
   const base = loadEnv(source);
   const overlay: NodeJS.ProcessEnv = { ...source };
 
@@ -60,6 +52,5 @@ export async function loadRuntimeEnv(source: NodeJS.ProcessEnv = process.env): P
   }
 
   const env = loadEnv(overlay);
-  if (source === process.env) cachedEnv = env;
   return env;
 }

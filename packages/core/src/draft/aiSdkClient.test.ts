@@ -35,4 +35,35 @@ describe("createAiSdkDraftClient", () => {
     expect(result.whyRecommended).toBe("It matches on verifiability.");
     expect(result.responses).toEqual(payload.responses);
   });
+
+  it("repairs fenced JSON with surrounding text before parsing", async () => {
+    const payload = {
+      whyRecommended: "It matches on verifiability.",
+      responses: [{ promptIndex: 1, suggestedResponse: "draft one" }],
+    };
+    const model = new MockLanguageModelV3({
+      doGenerate: {
+        content: [
+          {
+            type: "text",
+            text: `Sure — here is the structured object:\n\`\`\`json\n${JSON.stringify(
+              payload
+            )}\n\`\`\`\n`,
+          },
+        ],
+        finishReason: { unified: "stop", raw: "stop" },
+        usage: {
+          inputTokens: { total: 10, noCache: 10, cacheRead: 0, cacheWrite: 0 },
+          outputTokens: { total: 20, text: 20, reasoning: 0 },
+        },
+        warnings: [],
+      },
+    });
+
+    const client = createAiSdkDraftClient(model);
+    const result = await client.generate({ system: "sys", prompt: "prompt" });
+
+    expect(result.whyRecommended).toBe("It matches on verifiability.");
+    expect(result.responses).toEqual(payload.responses);
+  });
 });

@@ -185,7 +185,7 @@ async function statusResponse(): Promise<HttpResponse> {
     onWarn: (message) => logger.warn(message),
   });
   const config = await loadConfig(runtime.configSource);
-  const runs = await runtime.stateStore.listRuns(10);
+  const runs = await runtime.stateStore.listRuns(50);
   await runtime.mcpCaller.close();
 
   return json(200, {

@@ -193,7 +193,7 @@ export function renderDashboardHtml(): string {
         return;
       }
       $('historyPanel').innerHTML = '<table><thead><tr><th>Run</th><th>Totals</th></tr></thead><tbody>' +
-        runs.map((run) => '<tr><td><button class="secondary" type="button" data-run="' + escapeHtml(run.runKey) + '">' + escapeHtml(run.startedAt) + '</button><br><code>' + escapeHtml(run.runKey) + '</code></td><td>' +
+        runs.map((run) => '<tr><td><div class="row"><button class="secondary" type="button" data-run="' + escapeHtml(run.runKey) + '">Open</button><span>' + escapeHtml(run.startedAt) + '</span></div><code>' + escapeHtml(run.runKey) + '</code></td><td>' +
           escapeHtml(run.dryRun ? 'dry-run' : 'live') + '<br>' +
           escapeHtml((run.totals?.tasked ?? 0) + ' tasked, ' + (run.totals?.subtasksRendered ?? 0) + ' subtasks') +
         '</td></tr>').join('') + '</tbody></table>';
