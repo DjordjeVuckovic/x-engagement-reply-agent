@@ -5,11 +5,7 @@ type SecretTarget = {
   readonly secretArnEnv: string;
   readonly targetEnv: keyof Pick<
     Env,
-    | "ASANA_PAT"
-    | "INVESTORS_MCP_BEARER"
-    | "LANGSMITH_API_KEY"
-    | "RUN_TOKEN"
-    | "X_BEARER_TOKEN"
+    "ASANA_PAT" | "INVESTORS_MCP_BEARER" | "LANGSMITH_API_KEY" | "RUN_TOKEN" | "X_BEARER_TOKEN"
   >;
 };
 

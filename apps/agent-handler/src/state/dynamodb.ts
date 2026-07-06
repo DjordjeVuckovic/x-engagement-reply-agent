@@ -1,7 +1,4 @@
-import {
-  ConditionalCheckFailedException,
-  DynamoDBClient,
-} from "@aws-sdk/client-dynamodb";
+import { ConditionalCheckFailedException, DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import {
   DeleteCommand,
   DynamoDBDocumentClient,
@@ -139,8 +136,7 @@ export class DynamoStateStore implements StateStore {
             owner,
             expiresAt: nowMs + ttlMs,
           } satisfies StoredItem,
-          ConditionExpression:
-            "attribute_not_exists(pk) OR #owner = :owner OR expiresAt <= :now",
+          ConditionExpression: "attribute_not_exists(pk) OR #owner = :owner OR expiresAt <= :now",
           ExpressionAttributeNames: { "#owner": "owner" },
           ExpressionAttributeValues: { ":owner": owner, ":now": nowMs },
         })
