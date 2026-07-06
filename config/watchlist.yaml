@@ -1,0 +1,43 @@
+# Watched X authors (version-controlled — moved out of the investors-mcp admin DB).
+# Each author: display name, handle, company tag, aliases, active flag, and an
+# excludeFromTasking flag for the corpus author (polled + matched, never tasked).
+#
+# Chosen for thematic proximity to Soofi Safavi's corpus (verifiable data,
+# ownership, decentralization, network states). Edit this file to change who the
+# agent watches — no code change, no admin UI.
+
+authors:
+  - author: "Balaji Srinivasan"
+    handle: "balajis"
+    company: "network-state"
+    aliases:
+      handles: []
+      authors: ["Balaji"]
+    active: true
+
+  - author: "Naval Ravikant"
+    handle: "naval"
+    company: "angellist"
+    aliases:
+      handles: []
+      authors: []
+    active: true
+
+  - author: "Marc Andreessen"
+    handle: "pmarca"
+    company: "a16z"
+    aliases:
+      handles: []
+      authors: []
+    active: true
+
+  # Corpus author. Polled and matched to demonstrate the exclusion rule, but his
+  # own posts are never turned into Asana tasks (you don't reply to yourself).
+  - author: "Soofi Safavi"
+    handle: "ssafavi"
+    company: "elephant-xyz"
+    aliases:
+      handles: []
+      authors: []
+    active: true
+    excludeFromTasking: true

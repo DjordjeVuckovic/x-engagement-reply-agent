@@ -1,0 +1,34 @@
+# chatot-agent automation settings (version-controlled — no admin UI, no DB).
+# Bounds mirror the investors-mcp reference (lib/automation/monitor-settings.ts);
+# out-of-range values are clamped, not rejected. Edit + redeploy to change agent
+# behavior — this file is the source of truth the dashboard renders.
+
+# Whole-agent kill switch. When true, scheduled runs are skipped.
+paused: false
+
+# Minimum minutes between scheduled polls (1..1440).
+pollIntervalMinutes: 15
+
+# Authors processed per run, via cursor rotation across the watchlist (1..20).
+defaultBatchSize: 5
+
+# Max new posts processed per author per run; the rest defer to a later run (1..100).
+defaultMaxPostsPerAuthor: 20
+
+# queryInvestorContent topK. The README example says 40, but the MCP schema caps
+# it at 20 — the loader clamps it, so 20 is the effective maximum.
+defaultTopK: 20
+
+# Parent-task gate on the best raw similarity score. 0 disables the gate (a
+# parent task is created whenever other checks pass). Raise it to suppress
+# parent tasks for weakly-matched posts.
+asanaTaskSimilarityThreshold: 0
+
+# Per-article gate on raw similarity. Only articles at or above this score get
+# reply-draft subtasks. Reference default is 0.7; live Soofi articles score ~0.75.
+articleSimilarityThreshold: 0.7
+
+# Reply-drafting model. Must be an Amazon Bedrock model id / inference profile
+# enabled in the deploy account+region (LLM calls go through the Vercel AI SDK
+# Bedrock provider; direct provider SDKs are forbidden).
+modelId: us.anthropic.claude-3-5-sonnet-20241022-v2:0
