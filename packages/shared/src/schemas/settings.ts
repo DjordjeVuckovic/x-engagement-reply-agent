@@ -5,7 +5,7 @@ import { asString, clampedFloat, clampedInt } from "./clamp.js";
 // env. Must be an Amazon Bedrock model id / inference profile enabled in the
 // target account+region — LLM calls go through the Vercel AI SDK Bedrock
 // provider (direct provider SDKs are forbidden by the engineering guidelines).
-export const DEFAULT_MODEL_ID = "us.anthropic.claude-3-5-sonnet-20241022-v2:0";
+export const DEFAULT_MODEL_ID = "us.anthropic.claude-sonnet-4-5-20250929-v1:0";
 
 // Bounds mirror lib/automation/monitor-settings.ts in the investors-mcp
 // reference. Reply tones/constraints/prompts intentionally moved OUT of

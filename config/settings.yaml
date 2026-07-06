@@ -31,4 +31,4 @@ articleSimilarityThreshold: 0.7
 # Reply-drafting model. Must be an Amazon Bedrock model id / inference profile
 # enabled in the deploy account+region (LLM calls go through the Vercel AI SDK
 # Bedrock provider; direct provider SDKs are forbidden).
-modelId: us.anthropic.claude-3-5-sonnet-20241022-v2:0
+modelId: us.anthropic.claude-sonnet-4-5-20250929-v1:0

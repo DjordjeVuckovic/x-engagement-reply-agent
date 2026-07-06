@@ -27,7 +27,7 @@ import {
   type PipelineDeps,
   type XSource,
 } from "@chatot/core";
-import type { RunSummary } from "@chatot/shared";
+import { DEFAULT_MODEL_ID, type RunSummary } from "@chatot/shared";
 
 const FIXTURE_PATH = "packages/core/src/x/drivers/__fixtures__/jina-x-balajis.md";
 
@@ -89,7 +89,7 @@ async function main(): Promise<void> {
   });
   const warnings: string[] = [];
   const draftClient: DraftLlmClient = useBedrock
-    ? createBedrockDraftClient(env, "us.anthropic.claude-3-5-sonnet-20241022-v2:0")
+    ? createBedrockDraftClient(env, DEFAULT_MODEL_ID)
     : new TemplateDraftClient();
 
   const deps: PipelineDeps = {
