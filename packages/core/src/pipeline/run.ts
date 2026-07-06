@@ -136,7 +136,9 @@ export async function runPipeline(
         return summary;
       }
     }
-    if (settings.paused && !options.author && !options.force) {
+    // Paused halts scheduled runs, but a dry-run (or explicit author/force) is a
+    // read-only preview and should still work, mirroring the poll-interval gate.
+    if (settings.paused && !options.author && !options.force && !options.dryRun) {
       const summary = finalize(["paused"]);
       await stateStore.saveRun(summary);
       return summary;
