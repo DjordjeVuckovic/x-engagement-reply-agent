@@ -1,0 +1,22 @@
+{
+  "name": "@chatot/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@ai-sdk/amazon-bedrock": "^5.0.12",
+    "@chatot/shared": "workspace:*",
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "ai": "^7.0.15",
+    "yaml": "^2.7.0",
+    "zod": "^3.25.76"
+  }
+}
