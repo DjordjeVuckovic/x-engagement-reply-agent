@@ -101,14 +101,35 @@ describe("detectNewPosts", () => {
     expect(result.nextCursor).toBe("5");
   });
 
-  it("backfill mode replays all fetched posts regardless of cursor", () => {
+  it("backfill mode replays all fetched posts newest-first, regardless of cursor", () => {
     const result = detectNewPosts(fetched, "3", { maxNewPerRun: 10, backfill: true });
-    expect(ids(result.newPosts)).toEqual(["1", "2", "3", "4", "5"]);
+    expect(ids(result.newPosts)).toEqual(["5", "4", "3", "2", "1"]);
+  });
+
+  it("backfill caps to the NEWEST posts, not the oldest (preview relevance)", () => {
+    const result = detectNewPosts(fetched, "3", { maxNewPerRun: 2, backfill: true });
+    expect(ids(result.newPosts)).toEqual(["5", "4"]); // newest two, not oldest
+    expect(result.deferred).toBe(3);
   });
 
   describe("recent-window bounding", () => {
     const now = 1_000_000_000;
     const iso = (offsetMs: number) => new Date(now + offsetMs).toISOString();
+
+    it("does not window the incremental path: posts newer than the cursor are new regardless of age", () => {
+      // Cursor "1" is present, so this is the incremental path (not drift).
+      const posts = [
+        mkPost("3", iso(-100_000)), // recent
+        mkPost("2", iso(-7_200_000)), // 2h old but newer than cursor "1"
+        mkPost("1", iso(-200_000)), // = cursor
+      ];
+      const result = detectNewPosts(posts, "1", {
+        maxNewPerRun: 10,
+        backfillWindowMs: 3_600_000,
+        nowMs: now,
+      });
+      expect(ids(result.newPosts)).toEqual(["2", "3"]); // "2" kept — not windowed on incremental
+    });
 
     it("drops posts older than the backfill window", () => {
       const windowed = [
