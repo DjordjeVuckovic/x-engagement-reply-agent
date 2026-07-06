@@ -68,6 +68,28 @@ describe("FallbackXSource", () => {
     const source = new FallbackXSource(emptySource, fallback);
     expect((await source.latestPosts("a", 5)).map((p) => p.statusId)).toEqual(["7"]);
   });
+
+  it("postsByIds falls back when the primary throws", async () => {
+    const throwing: XSource = {
+      latestPosts: () => Promise.resolve([]),
+      postsByIds: () => Promise.reject(new Error("boom")),
+    };
+    const fallback: XSource = {
+      latestPosts: () => Promise.resolve([]),
+      postsByIds: () => Promise.resolve([mkPost("5")]),
+    };
+    const source = new FallbackXSource(throwing, fallback);
+    expect((await source.postsByIds(["5"])).map((p) => p.statusId)).toEqual(["5"]);
+  });
+
+  it("postsByIds uses the primary result when non-empty", async () => {
+    const primary: XSource = {
+      latestPosts: () => Promise.resolve([]),
+      postsByIds: () => Promise.resolve([mkPost("3")]),
+    };
+    const source = new FallbackXSource(primary, new FixtureXSource({}));
+    expect((await source.postsByIds(["3"])).map((p) => p.statusId)).toEqual(["3"]);
+  });
 });
 
 describe("XApiDriver is constructed with the configured base url", () => {

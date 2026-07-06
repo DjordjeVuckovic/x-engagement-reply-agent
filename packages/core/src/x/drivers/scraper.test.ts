@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { parseJinaProfile, ScraperDriver } from "./scraper.js";
+import { parseJinaProfile, parseJinaStatus, ScraperDriver } from "./scraper.js";
 
 const fixture = readFileSync(
   fileURLToPath(new URL("./__fixtures__/jina-x-balajis.md", import.meta.url)),
@@ -38,6 +38,22 @@ describe("parseJinaProfile (real captured x.com page)", () => {
 
   it("attributes every post to the profile author only", () => {
     expect(posts.every((p) => p.authorHandle === "balajis")).toBe(true);
+  });
+});
+
+describe("parseJinaStatus", () => {
+  const md =
+    "[@someone](https://x.com/someone) [Oct 1, 2025](https://x.com/someone/status/1800000000000000001) The original post everyone is quoting. [Image 1](https://pbs.twimg.com/x)";
+
+  it("extracts the author and prose of a single status page", () => {
+    const post = parseJinaStatus(md, "1800000000000000001");
+    expect(post?.authorHandle).toBe("someone");
+    expect(post?.text).toBe("The original post everyone is quoting.");
+    expect(post?.sourceUri).toBe("https://x.com/someone/status/1800000000000000001");
+  });
+
+  it("returns null when the status id is not present", () => {
+    expect(parseJinaStatus(md, "1900000000000000009")).toBeNull();
   });
 });
 

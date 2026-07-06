@@ -41,6 +41,13 @@ describe("parseMcpMatches (real fixture)", () => {
     const bad: McpToolResult = { content: [{ type: "text", text: "not json {" }] };
     expect(() => parseMcpMatches(bad)).toThrow(/not valid JSON/);
   });
+
+  it("throws when valid JSON fails the payload schema (a match without a score)", () => {
+    const bad: McpToolResult = {
+      content: [{ type: "text", text: JSON.stringify({ matches: [{ metadata: {} }] }) }],
+    };
+    expect(() => parseMcpMatches(bad)).toThrow(/schema validation/);
+  });
 });
 
 describe("normalizeArticleMatches (real fixture)", () => {
