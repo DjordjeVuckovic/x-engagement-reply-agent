@@ -10,6 +10,7 @@ lives in **version-controlled files**, not an admin UI or database. Evolve the
 agent by editing files and redeploying.
 
 > The original assignment brief is preserved verbatim in [ASSIGNMENT.md](./ASSIGNMENT.md).
+> Step-by-step operator guide (verify, run, demo, deploy, troubleshoot): [RUNBOOK.md](./RUNBOOK.md).
 
 ## Pipeline
 
