@@ -108,7 +108,7 @@ export async function loadPromptSet(
   }
 
   const replies: ReplyPrompt[] = [];
-  for (const [position, filename] of files.entries()) {
+  for (const filename of files) {
     const raw = await source.readPrompt(`replies/${filename}`);
     if (raw === null) continue;
     const { data, content } = parseFrontmatter(raw);
@@ -117,7 +117,9 @@ export async function loadPromptSet(
       throw new Error(`Reply prompt file has empty body: replies/${filename}`);
     }
     replies.push({
-      index: position + 1,
+      // Contiguous 1-based index over slots actually read (a listed-but-null
+      // file leaves no gap), not the raw filename position.
+      index: replies.length + 1,
       slot: filename,
       label: frontmatter.label ?? deriveLabel(filename),
       body: content,
