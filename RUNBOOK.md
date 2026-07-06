@@ -75,6 +75,10 @@ X_SOURCE=scraper pnpm run:local -- --author=balajis
 
 # Full JSON run summary:
 pnpm run:local -- --author=balajis --fixture --json
+
+# Local browser dashboard/API, same Lambda handler as deployed.
+# Uses public scraping + live MCP, but no AWS/Asana side effects:
+STATE_STORE=memory X_SOURCE=scraper DRAFT_MODE=template pnpm serve:local
 ```
 
 Output per post: source URI, text, **best raw + 1-100 match scores**, status
@@ -187,20 +191,23 @@ Add/remove/reorder reply slots by editing files in `prompts/replies/` only.
 
 ---
 
-## 8. Deployment (planned)
+## 8. Deployment
 
-Not yet wired (the domain core is deploy-ready behind injected dependencies).
-Intended path per `AGENTS.md` (AWS `us-east-2`, CDK-only):
+CDK is wired for AWS `us-east-2`.
 
-1. Provision secrets in Secrets Manager: `ASANA_PAT`, `ASANA_WORKSPACE_GID`,
-   `ASANA_PROJECT_GID`, (optional) `X_BEARER_TOKEN`, `LANGSMITH_API_KEY`.
-2. `cdk deploy` — EventBridge Scheduler → pipeline Lambda, API Gateway HTTP API
-   (`POST /run`, `GET /status`, run history), DynamoDB single-table state, SQS DLQ
-   + self-resolving alarm.
-3. Amplify Hosting for the operator dashboard, pointed at the HTTP API.
-4. Create the Asana sandbox: project + "Inbox" section; capture the project GID.
-5. Enable the Bedrock model in the account/region for drafting.
-6. Smoke: open the dashboard, trigger a dry-run, confirm live MCP scores render.
+1. Provision optional secrets in Secrets Manager and export their ARNs:
+   `ASANA_PAT_SECRET_ARN`, `RUN_TOKEN_SECRET_ARN`, `X_BEARER_TOKEN_SECRET_ARN`,
+   `LANGSMITH_API_KEY_SECRET_ARN`.
+2. Export non-secret routing/config values: `ASANA_WORKSPACE_GID`,
+   `ASANA_PROJECT_GID`, optional assignee/custom-field GIDs, `ALLOW_LIVE=false`
+   for public demos, and `X_SOURCE=scraper`.
+3. `pnpm synth`, then `pnpm deploy`. These delegate to the CDK app in `infra/`.
+4. Open the Lambda Function URL. `GET /` is the operator dashboard; `POST /run`
+   defaults to dry-run. `GET /status` returns config provenance and run history.
+5. Enable the Bedrock model in the account/region for real drafting, or set
+   `DRAFT_MODE=template` only as a deterministic fallback.
+6. Smoke: trigger a dry-run from the dashboard, confirm live MCP scores render,
+   and verify no Asana tasks are created.
 
 Credentials needed and what each unlocks are tabled in the README.
 

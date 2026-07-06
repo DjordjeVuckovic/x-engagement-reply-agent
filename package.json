@@ -9,6 +9,10 @@
     "node": ">=22"
   },
   "scripts": {
+    "build": "pnpm run typecheck",
+    "synth": "pnpm --dir infra synth",
+    "deploy": "pnpm --dir infra deploy",
+    "destroy": "pnpm --dir infra destroy",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
@@ -18,7 +22,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm run test",
-    "run:local": "node --import tsx scripts/run-local.ts"
+    "run:local": "node --import tsx scripts/run-local.ts",
+    "serve:local": "node --import tsx scripts/serve-local.ts"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.4",

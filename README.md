@@ -44,9 +44,12 @@ The framework-free **domain core is complete, tested, and validated end to end**
   real Soofi matches from the live MCP → grounded drafts → rendered Asana tasks
   with working X compose links (`pnpm run:local --fixture`).
 
-Pending (deploy phase): the hosted operator **dashboard** (Amplify), the Lambda
-**handler** + API/scheduler, and **CDK** infrastructure. See
-[Deployment](#deployment-planned).
+Deploy phase now has a lean CDK-backed slice: one Lambda serving both the
+dashboard and API through a public Function URL, DynamoDB state table,
+EventBridge Scheduler, DLQ, and self-resolving DLQ alarm. Pending before
+submission: hosted deploy smoke, live
+Asana sandbox credentials, LangSmith facade/flush, Bedrock prompt-cache wrapper,
+and an Amplify/Next dashboard if strict stack conformance is required.
 
 ## Repository layout
 
@@ -60,6 +63,7 @@ packages/core     framework-free domain:
   asana/          parent + approval-subtask rendering, offline + live sinks
   pipeline/       the run orchestrator + injected dependencies
 scripts/          mcp-probe + run-local (local pipeline runner)
+infra/            CDK app (Lambda Function URL, DynamoDB, scheduler, DLQ alarm)
 config/, prompts/ the version-controlled operational config
 ```
 
@@ -129,6 +133,7 @@ pnpm check                 # format:check + lint + typecheck + test (178 tests)
 X_SOURCE=scraper pnpm run:local -- --author=balajis            # live scrape + live MCP
 pnpm run:local -- --author=balajis --fixture                   # offline, over a captured page
 pnpm run:local -- --author=balajis --fixture --bedrock         # real LLM drafts (needs AWS)
+pnpm serve:local                                               # dashboard/API at http://localhost:3000
 ```
 
 `run:local` uses the real jina scraper for posts, the live investors-mcp for
@@ -170,14 +175,34 @@ LLM calls go only through the Vercel AI SDK — no direct provider SDKs.
 | Dry-run, no side effects | Dry-run renders would-be tasks and persists nothing. |
 | Traceable LLM runs | Drafting runs are traced to LangSmith (grouped by functionId); `traceId` surfaces on each tasked post. |
 
-## Deployment (planned)
+## Local Dashboard
 
-AWS `us-east-2`, CDK-only, per `AGENTS.md`: EventBridge Scheduler → pipeline
-Lambda, API Gateway HTTP API (`POST /run`, `GET /status`, run history), DynamoDB
-single-table state, Secrets Manager, SQS DLQ + a self-resolving alarm; the operator
-dashboard on Amplify Hosting. The domain core is deploy-ready behind injected
-dependencies (state store, X source, MCP caller, draft client, Asana sink) — the
-handler and CDK wire these to AWS.
+```bash
+pnpm serve:local
+```
+
+Open `http://localhost:3000`. This invokes the same Lambda handler used in AWS,
+but with local environment values. For local browser pipeline testing with real
+public X scrape + live MCP scores but no AWS/Asana side effects, use:
+
+```bash
+STATE_STORE=memory X_SOURCE=scraper DRAFT_MODE=template pnpm serve:local
+```
+
+`POST /run` still defaults to dry-run, so it creates no Asana tasks and does not
+advance live cursors. Use `pnpm run:local -- --author=balajis --fixture` for the
+fastest terminal-only fixture check. `X_SOURCE=fixture pnpm serve:local` is useful
+for loading the dashboard shell without network, but it will not have seeded
+fixture posts.
+
+## Deployment
+
+AWS `us-east-2`, CDK-only, optimized for assignment speed and cost: EventBridge
+Scheduler → pipeline Lambda; the same Lambda exposes a public Function URL
+(`GET /`, `POST /run`, `GET /status`, run history); DynamoDB single-table state;
+Secrets Manager ARN support; SQS DLQ + a self-resolving alarm. The first operator
+dashboard is served by the Lambda at `GET /` so the hosted runtime is immediately
+browser-drivable; a dedicated Amplify/Next app remains the stricter follow-up.
 
 ## Testing
 

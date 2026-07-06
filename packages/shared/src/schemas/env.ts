@@ -60,6 +60,7 @@ export const EnvSchema = z.object({
 
   // LLM (Amazon Bedrock via Vercel AI SDK)
   AWS_REGION: z.string().default("us-east-2"),
+  DRAFT_MODE: z.enum(["bedrock", "template"]).default("bedrock"),
 
   // LangSmith tracing
   LANGSMITH_TRACING: envBool(false),
