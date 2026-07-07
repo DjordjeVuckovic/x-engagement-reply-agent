@@ -142,6 +142,34 @@ describe("draftRepliesForArticle", () => {
     expect(warnings.length).toBeGreaterThan(0);
   });
 
+  it("gives issue-specific repair guidance for an over-length draft", async () => {
+    const tooLong = `I keep saying "truth becomes programmable" — ${"x".repeat(260)}?`;
+    const { client, calls } = scriptedClient([
+      { whyRecommended: "Why.", responses: [{ promptIndex: 1, suggestedResponse: tooLong }] },
+      { whyRecommended: "", responses: [{ promptIndex: 1, suggestedResponse: VALID_1 }] },
+    ]);
+    await draftRepliesForArticle({ ...base(client, [mkSlot(1, "a")]), article: mkArticle() });
+
+    expect(calls).toHaveLength(2);
+    const repairPrompt = calls[1]?.prompt ?? "";
+    expect(repairPrompt).toMatch(/characters, \d+ over the 280-character limit/);
+    expect(repairPrompt).toContain("Cut your own commentary");
+  });
+
+  it("gives issue-specific repair guidance for a missing verbatim quote", async () => {
+    const { client, calls } = scriptedClient([
+      {
+        whyRecommended: "Why.",
+        responses: [{ promptIndex: 1, suggestedResponse: "A generic reply with no real quote?" }],
+      },
+      { whyRecommended: "", responses: [{ promptIndex: 1, suggestedResponse: VALID_1 }] },
+    ]);
+    await draftRepliesForArticle({ ...base(client, [mkSlot(1, "a")]), article: mkArticle() });
+
+    const repairPrompt = calls[1]?.prompt ?? "";
+    expect(repairPrompt).toContain("copy it EXACTLY, character-for-character");
+  });
+
   it("honors a slot that overrides the end-with-question rule", async () => {
     const { client } = scriptedClient([
       {

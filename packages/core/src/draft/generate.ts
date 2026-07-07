@@ -138,6 +138,40 @@ export async function draftRepliesForArticle(
   return { ...article, whyRecommended, drafts };
 }
 
+/**
+ * Build issue-specific repair guidance instead of a generic "fix everything"
+ * note — models converge faster on a concrete correction ("cut 40 characters
+ * from your own commentary, not the quote") than a restated list of rules
+ * they already saw once and violated.
+ */
+function repairNote(previous: string, validation: DraftValidation | undefined): string {
+  if (!previous) return "Generate the missing draft for this slot, satisfying every constraint.";
+  const issues = validation?.issues ?? [];
+  const parts: string[] = [];
+  const overLength = issues.find((i) => i.startsWith("over-"));
+  if (overLength) {
+    const maxChars = Number(overLength.match(/^over-(\d+)-chars$/)?.[1] ?? 280);
+    const over = validation ? validation.length - maxChars : 0;
+    parts.push(
+      `Your previous draft was ${validation?.length ?? "too many"} characters, ${over} over the ${maxChars}-character limit. Cut your own commentary — never the quoted phrase — until the WHOLE reply is under ${maxChars} characters.`
+    );
+  }
+  if (issues.includes("no-grounded-quote")) {
+    parts.push(
+      'The quoted phrase in your previous draft was not found verbatim in the article context. Pick a short (4-8 word) phrase and copy it EXACTLY, character-for-character, from the "Matched Soofi article context" or "Supporting passages" text below — do not paraphrase, reword, or reconstruct it from memory.'
+    );
+  }
+  if (issues.includes("missing-question")) {
+    parts.push("Your previous draft must end with a question mark and did not.");
+  }
+  if (parts.length === 0) {
+    parts.push(
+      `A previous draft for this slot violated the constraints (${issues.join(", ") || "no response produced"}). Rewrite it to satisfy every constraint.`
+    );
+  }
+  return parts.join(" ");
+}
+
 async function repairSlot(params: {
   input: DraftArticleInput;
   slot: ReplyPrompt;
@@ -146,10 +180,7 @@ async function repairSlot(params: {
   validation: DraftValidation | undefined;
 }): Promise<{ text: string } | null> {
   const { input, slot } = params;
-  const reason = params.validation?.issues.join(", ") || "no response produced";
-  const note = params.previous
-    ? `A previous draft for this slot violated the constraints (${reason}). Rewrite it to satisfy every constraint.`
-    : "Generate the missing draft for this slot, satisfying every constraint.";
+  const note = repairNote(params.previous, params.validation);
   try {
     const result = await input.client.generate({
       system: input.system,
