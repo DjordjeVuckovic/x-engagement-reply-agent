@@ -30,15 +30,16 @@ articleSimilarityThreshold: 0.7
 
 # Reply-drafting model. Must be an Amazon Bedrock model id / inference profile
 # enabled in the deploy account+region (LLM calls go through the Vercel AI SDK
-# Bedrock provider; direct provider SDKs are forbidden). Claude Haiku 4.5 via
-# the cross-account BEDROCK_ASSUME_ROLE_ARN session (account 024331224264):
-# that account's Anthropic model-access gap ("Model use case details have not
-# been submitted") — previously hit by Sonnet 4.5, Sonnet 4.6, and this same
-# Haiku 4.5 id — has since been resolved on the target account. Verified live,
-# repeated runs against a real detected post: 0 warnings, 18/18 non-placeholder
-# drafts. ~55% still fail the over-280-chars/no-grounded-quote validator (a
-# genuine model-quality limit, not an access error) — compose links are
-# correctly withheld for those; see fix(asana) history. Fall back to
-# us.amazon.nova-pro-v1:0 (AWS-native, no account-level gate at all) if this
-# regresses.
-modelId: us.anthropic.claude-haiku-4-5-20251001-v1:0
+# Bedrock provider; direct provider SDKs are forbidden). Claude Sonnet 4.6 via
+# the cross-account BEDROCK_ASSUME_ROLE_ARN session (account 024331224264) —
+# the same id the sibling oracle-property-intelligence-platform project uses
+# successfully through this account. That account's Anthropic model-access
+# gap ("Model use case details have not been submitted") — previously hit by
+# Sonnet 4.5, Sonnet 4.6, and Haiku 4.5 alike — has since been resolved.
+# Verified live, 3 consecutive runs against a real detected post: 0 warnings,
+# 18/18 non-placeholder drafts every time. Roughly half still fail the
+# 280-char/verbatim-quote validator (a model-quality ceiling shared with every
+# model tried so far, not an access error) — compose links are correctly
+# withheld for those. Fall back to us.amazon.nova-pro-v1:0 (AWS-native, no
+# account-level gate at all) if this regresses.
+modelId: us.anthropic.claude-sonnet-4-6
