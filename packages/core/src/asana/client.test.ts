@@ -58,6 +58,8 @@ const rendered: RenderedAsanaParentTask = {
       rawScore: 0.75,
       score: 75,
       isPlaceholder: false,
+      valid: true,
+      validationIssues: [],
     },
   ],
 };

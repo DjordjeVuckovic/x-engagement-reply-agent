@@ -230,10 +230,13 @@ export function renderDashboardHtml(): string {
       const matches = (post.matches ?? []).map((m) =>
         '<tr><td class="score">' + escapeHtml(Number(m.rawScore).toFixed(4)) + '</td><td>' + escapeHtml(m.title) + '<br><a href="' + escapeHtml(m.sourceUri) + '" target="_blank" rel="noreferrer">' + escapeHtml(m.sourceUri) + '</a></td></tr>'
       ).join('');
-      const drafts = (asana?.subtasks ?? []).map((s) =>
-        '<div class="draft"><strong>' + escapeHtml(s.promptLabel) + '</strong><br>' +
-        escapeHtml(s.draftText) + '<br><a href="' + escapeHtml(s.composeUrl) + '" target="_blank" rel="noreferrer">compose</a></div>'
-      ).join('');
+      const drafts = (asana?.subtasks ?? []).map((s) => {
+        const composeOrReason = s.composeUrl
+          ? '<a href="' + escapeHtml(s.composeUrl) + '" target="_blank" rel="noreferrer">compose</a>'
+          : '<span class="muted">no compose link — ' + escapeHtml(s.isPlaceholder ? 'generation failed' : (s.validationIssues ?? []).join(', ') || 'invalid') + '</span>';
+        return '<div class="draft"><strong>' + escapeHtml(s.promptLabel) + '</strong><br>' +
+        escapeHtml(s.draftText) + '<br>' + composeOrReason + '</div>';
+      }).join('');
       return '<div class="post stack">' +
         '<div class="row">' + pill('@' + post.authorHandle) + pill(post.status, post.status === 'failed' ? 'bad' : '') + (post.reason ? pill(post.reason, 'warn') : '') + '</div>' +
         '<div><a href="' + escapeHtml(post.sourceUri) + '" target="_blank" rel="noreferrer">' + escapeHtml(post.header) + '</a></div>' +

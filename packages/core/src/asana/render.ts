@@ -8,7 +8,12 @@ import type {
 import { truncateToHeader } from "../util/text.js";
 import { buildComposeUrl } from "./compose.js";
 import type { AsanaRouting } from "./config.js";
-import { buildParentNotes, buildSubtaskNotes, isFailurePlaceholder } from "./notes.js";
+import {
+  buildParentNotes,
+  buildSubtaskNotes,
+  isFailurePlaceholder,
+  shouldOmitComposeLink,
+} from "./notes.js";
 
 export interface RenderParentInput {
   /** Watched author display name (for the parent task title). */
@@ -32,10 +37,11 @@ export function renderSubtask(
 ): RenderedAsanaSubtask {
   const articleLabel = recommendation.title || recommendation.sourceUri || "Soofi article";
   const placeholder = isFailurePlaceholder(draft);
+  const omitCompose = shouldOmitComposeLink(draft);
   return {
     name: `Approve X Reply - ${truncateToHeader(`${draft.promptLabel}: ${articleLabel}`, 110)}`,
     notes: buildSubtaskNotes({ recommendation, post, draft }),
-    composeUrl: buildComposeUrl({ statusId: post.statusId, text: placeholder ? "" : draft.text }),
+    composeUrl: buildComposeUrl({ statusId: post.statusId, text: omitCompose ? "" : draft.text }),
     promptLabel: draft.promptLabel,
     promptText: draft.promptText,
     draftText: draft.text,
@@ -45,6 +51,8 @@ export function renderSubtask(
     rawScore: recommendation.rawScore,
     score: recommendation.score,
     isPlaceholder: placeholder,
+    valid: draft.valid,
+    validationIssues: draft.validationIssues,
   };
 }
 

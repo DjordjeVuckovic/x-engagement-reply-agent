@@ -19,6 +19,17 @@ export function isFailurePlaceholder(draft: DraftReply): boolean {
 }
 
 /**
+ * Whether a draft should get no compose link: either it's a failure placeholder,
+ * or it's real generated text that still violates a hard constraint (>280 chars,
+ * no quoted phrase, doesn't end in a question) — posting it as a one-click
+ * "ready" reply would misrepresent it, since X itself would reject an over-limit
+ * tweet.
+ */
+export function shouldOmitComposeLink(draft: DraftReply): boolean {
+  return isFailurePlaceholder(draft) || !draft.valid;
+}
+
+/**
  * Build the notes body for an approval subtask. Ported from the reference
  * buildAsanaRecommendationSubtaskNotes: approval instruction, source, prompt,
  * draft, X compose link (omitted for placeholders), why-recommended, supporting
@@ -30,10 +41,12 @@ export function buildSubtaskNotes(params: {
   draft: DraftReply;
 }): string {
   const { recommendation, post, draft } = params;
+  const omitCompose = shouldOmitComposeLink(draft);
   const composeUrl = buildComposeUrl({
     statusId: post.statusId,
-    text: isFailurePlaceholder(draft) ? "" : draft.text,
+    text: omitCompose ? "" : draft.text,
   });
+  const invalidNotPlaceholder = omitCompose && !isFailurePlaceholder(draft);
 
   return [
     "Approval action:",
@@ -52,6 +65,12 @@ export function buildSubtaskNotes(params: {
     "Draft response:",
     draft.text || "(none)",
     ...(composeUrl ? ["", "Open in X:", composeUrl] : []),
+    ...(invalidNotPlaceholder
+      ? [
+          "",
+          `Compose link withheld — draft fails constraints (${draft.validationIssues.join(", ")}). Edit before posting.`,
+        ]
+      : []),
     "",
     "Why recommended:",
     recommendation.whyRecommended || "(none)",

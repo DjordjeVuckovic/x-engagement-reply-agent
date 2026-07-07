@@ -114,4 +114,20 @@ describe("renderSubtask", () => {
     expect(sub.composeUrl).toBe("");
     expect(sub.isPlaceholder).toBe(true);
   });
+
+  it("omits the compose link for real text that still fails validation (e.g. over 280 chars)", () => {
+    const tooLong = mkDraft(1, "Recommend", {
+      text: "x".repeat(300),
+      isPlaceholder: false,
+      valid: false,
+      validationIssues: ["too-long"],
+      length: 300,
+    });
+    const sub = renderSubtask(mkRec(), tooLong, post);
+    expect(sub.composeUrl).toBe("");
+    expect(sub.isPlaceholder).toBe(false);
+    expect(sub.valid).toBe(false);
+    // The draft text itself is still surfaced for a human to edit.
+    expect(sub.draftText).toBe("x".repeat(300));
+  });
 });
