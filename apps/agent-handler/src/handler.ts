@@ -22,6 +22,7 @@ import {
   type HttpResponse,
 } from "./api/http.js";
 import { loadRuntimeEnv } from "./config/env.js";
+import { flushLangSmithTraces } from "./observability/langsmith.js";
 import { buildRuntimeDeps } from "./runtime/deps.js";
 
 const SERVICE_NAME = "chatot-agent";
@@ -174,6 +175,10 @@ async function executeRun(input: {
     return run;
   } finally {
     await runtime.mcpCaller.close();
+    // LangSmith batches spans client-side; flush before the Lambda execution
+    // environment freezes post-response, or a short-lived invocation can lose
+    // its trace entirely. No-op when tracing was never activated.
+    await flushLangSmithTraces();
   }
 }
 

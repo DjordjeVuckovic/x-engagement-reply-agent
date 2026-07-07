@@ -173,9 +173,15 @@ export async function processPost(
     if (statusKey !== "") ctx.taskedStatusIds.add(statusKey);
   }
 
-  // Surface a LangSmith trace reference for the drafting run(s) so the dashboard
-  // can deep-link the observable LLM run.
-  const traceId = recommendations.length > 0 ? `chatot-draft:${statusKey || sourceKey}` : undefined;
+  // Surface a LangSmith trace reference only when drafting calls are actually
+  // traced (deps.tracingEnabled — see runtime/deps.ts). This functionId string
+  // is the exact value passed as `telemetry.functionId` to generateObject
+  // above, which LangSmith uses as the run name when tracing is active — never
+  // fabricate a trace reference when there is no tracing infrastructure behind it.
+  const traceId =
+    deps.tracingEnabled && recommendations.length > 0
+      ? `chatot-draft:${statusKey || sourceKey}`
+      : undefined;
 
   return {
     ...base,

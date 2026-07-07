@@ -14,6 +14,8 @@
     "@aws-sdk/lib-dynamodb": "^3.726.1",
     "@chatot/core": "workspace:*",
     "@chatot/shared": "workspace:*",
+    "ai": "^7.0.15",
+    "langsmith": "^0.7.16",
     "zod": "^3.25.76"
   },
   "devDependencies": {

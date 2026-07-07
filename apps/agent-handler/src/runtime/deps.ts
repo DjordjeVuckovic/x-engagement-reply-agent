@@ -18,6 +18,7 @@ import {
   type StateStore,
 } from "@chatot/core";
 import type { Env } from "@chatot/shared";
+import { ensureLangSmithTracing, isLangSmithTracingActive } from "../observability/langsmith.js";
 import { DynamoStateStore } from "../state/dynamodb.js";
 
 let memoryStore: MemoryStateStore | null = null;
@@ -48,6 +49,7 @@ export async function buildRuntimeDeps(
     readonly onWarn?: (message: string) => void;
   }
 ): Promise<RuntimeDeps> {
+  ensureLangSmithTracing(env);
   const configSource = nodeConfigSource(env.CONFIG_DIR, env.PROMPTS_DIR);
   const config = await loadConfig(configSource);
   const routing = buildAsanaRouting(env);
@@ -72,6 +74,7 @@ export async function buildRuntimeDeps(
     limits: buildLimits(env),
     mcpEndpoint: env.INVESTORS_MCP_URL,
     lockOwner: input.runKey,
+    tracingEnabled: isLangSmithTracingActive(env),
   };
 
   return { configSource, stateStore, mcpCaller, deps };

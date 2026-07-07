@@ -108,6 +108,7 @@ function makeDeps(over: Partial<PipelineDeps> & { stateStore: MemoryStateStore }
     limits: over.limits ?? buildLimits(loadEnv({})),
     mcpEndpoint: "https://investors-mcp.vercel.app/mcp",
     lockOwner: "run",
+    tracingEnabled: over.tracingEnabled ?? false,
   };
 }
 

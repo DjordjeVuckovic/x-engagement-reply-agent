@@ -104,6 +104,10 @@ async function main(): Promise<void> {
     limits: buildLimits(env),
     mcpEndpoint: env.INVESTORS_MCP_URL,
     lockOwner: "local-cli",
+    // This CLI never registers the LangSmith telemetry integration (that only
+    // happens in the Lambda entry point), so nothing is ever actually traced
+    // here regardless of env vars.
+    tracingEnabled: false,
   };
 
   console.log(

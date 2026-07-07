@@ -53,6 +53,13 @@ export interface PipelineDeps {
   mcpEndpoint: string;
   /** Identity holding the run lock (e.g. the run key). */
   lockOwner: string;
+  /**
+   * True only when drafting calls are actually traced to LangSmith (both
+   * LANGSMITH_TRACING and LANGSMITH_API_KEY set). Gates whether PostOutcome
+   * surfaces a traceId — never fabricate a trace reference when nothing is
+   * actually tracing.
+   */
+  tracingEnabled: boolean;
 }
 
 export interface PipelineOptions {

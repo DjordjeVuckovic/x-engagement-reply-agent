@@ -97,7 +97,7 @@ export interface ArticleRecommendation extends ArticleMatch {
 export interface RenderedAsanaSubtask {
   name: string;
   notes: string;
-  /** twitter.com/intent/tweet compose link ("" for failure placeholders). */
+  /** twitter.com/intent/tweet compose link ("" for failure placeholders or drafts that fail validation — a >280-char or unquoted draft has no ready-to-post link). */
   composeUrl: string;
   promptLabel: string;
   promptText: string;
@@ -108,6 +108,9 @@ export interface RenderedAsanaSubtask {
   rawScore: number;
   score: number;
   isPlaceholder: boolean;
+  /** Whether draftText satisfies the reply constraints (<=280 chars, quote, question). */
+  valid: boolean;
+  validationIssues: string[];
   /** Set when created live. */
   gid?: string;
   permalinkUrl?: string;
@@ -166,8 +169,14 @@ export interface PostOutcome {
   /** Articles above the recommendation threshold, with their drafts. */
   qualifiedArticles: ArticleRecommendation[];
   asana?: AsanaOutcome;
-  /** LangSmith trace reference for the drafting run(s). */
+  /**
+   * Set only when drafting calls were actually traced to LangSmith (both
+   * LANGSMITH_TRACING and LANGSMITH_API_KEY configured) — the LangSmith run
+   * name for this post's drafting call(s). Undefined whenever tracing isn't
+   * active; never a fabricated placeholder.
+   */
   traceId?: string;
+  /** Reserved for a clickable LangSmith run URL; unset today (see AGENTS.md). */
   traceUrl?: string;
   references: PostReference[];
 }
