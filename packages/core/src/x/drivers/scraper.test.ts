@@ -87,4 +87,17 @@ describe("ScraperDriver", () => {
     const driver = new ScraperDriver({ fetchFn });
     await expect(driver.latestPosts("balajis", 5)).rejects.toThrow(/HTTP 429/);
   });
+
+  it("throws a specific, informative error on a 403 (upstream blocking, not an app bug)", async () => {
+    const fetchFn = (() =>
+      Promise.resolve({
+        ok: false,
+        status: 403,
+        text: () => Promise.resolve("blocked"),
+      } as unknown as Response)) as typeof fetch;
+    const driver = new ScraperDriver({ fetchFn });
+    await expect(driver.latestPosts("ssafavi", 5)).rejects.toThrow(
+      /Scraper blocked \(HTTP 403\).*rate-limiting or bot-detection/
+    );
+  });
 });

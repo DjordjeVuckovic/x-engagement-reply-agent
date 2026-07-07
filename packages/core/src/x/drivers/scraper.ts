@@ -150,6 +150,12 @@ export class ScraperDriver implements XSource {
         signal: controller.signal,
       });
       if (!response.ok) {
+        if (response.status === 403) {
+          throw new Error(
+            `Scraper blocked (HTTP 403) for ${targetUrl} — likely upstream rate-limiting or ` +
+              "bot-detection on the jina.ai/x.com read path, not an application error"
+          );
+        }
         throw new Error(`Scraper read failed: HTTP ${response.status} for ${targetUrl}`);
       }
       return await response.text();
