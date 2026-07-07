@@ -31,10 +31,14 @@ articleSimilarityThreshold: 0.7
 # Reply-drafting model. Must be an Amazon Bedrock model id / inference profile
 # enabled in the deploy account+region (LLM calls go through the Vercel AI SDK
 # Bedrock provider; direct provider SDKs are forbidden). Amazon Nova Pro (not
-# Anthropic) by default: the cross-account BEDROCK_ASSUME_ROLE_ARN path
-# intermittently hit "AWS Marketplace subscription" entitlement errors on
-# Anthropic models under the assumed role's session — Nova is an AWS-native
-# model with no separate Marketplace subscription, so it isn't exposed to that
-# failure mode. Swap back to an anthropic.*/us.anthropic.* id if that gets
-# resolved on the target account and Claude's reply voice is preferred.
+# Anthropic) by default: verified live that BOTH Claude Sonnet 4.5 and Claude
+# Haiku 4.5 fail under the cross-account BEDROCK_ASSUME_ROLE_ARN session —
+# Sonnet with an intermittent "AWS Marketplace subscription" entitlement
+# error, Haiku with a consistent "Model use case details have not been
+# submitted for this account" error. Both are account-level Bedrock model-
+# access requirements on the TARGET account (024331224264) that require
+# console access to that account to resolve (Anthropic's use-case form) —
+# not fixable via IAM/CDK. Nova is AWS-native with no such requirement.
+# Swap back to an anthropic.*/us.anthropic.* id once that form is submitted
+# for the target account, if Claude's reply voice is preferred.
 modelId: us.amazon.nova-pro-v1:0
