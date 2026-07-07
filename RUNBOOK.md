@@ -226,14 +226,14 @@ Credentials needed and what each unlocks are tabled in the README.
 
 ## 9. Troubleshooting
 
-| Symptom | Cause / fix |
-|---|---|
-| `Scraper read failed: HTTP 403` | jina.ai rate-limited the session. Use `--fixture`, or wait and retry with `X_SOURCE=scraper`. |
-| Hosted demo blocked by scraping | Paste the post text/URL into the dashboard single-post fields, or use `POST /run` with `demoPost`; it is always dry-run. |
-| Posts show `tasked` but `0 approval subtasks` | Real posts scored below `articleSimilarityThreshold` (0.7). Lower it to 0.5 to see drafts, or use a property-themed post. |
-| `skipped: no-article-match` | The post text returned no Soofi matches (empty/off-topic). Expected. |
-| `skipped: below-task-threshold` | `asanaTaskSimilarityThreshold` gated the parent task. Set it to 0 to always create parents. |
-| `match-failed: …` on every post | investors-mcp unreachable. The caller now self-heals on transient failures; re-run. |
-| `--bedrock` errors | Missing AWS creds or the model isn't enabled in the region. Drop `--bedrock` to use the template client. |
-| `pnpm install` fails | Ensure Node ≥ 22 and pnpm 10 (`corepack enable`). |
-| Empty run (`authors=0`) | `--author` didn't match the watchlist, or `X_SOURCE=fixture` (default) with no fixture — use `--fixture` or `X_SOURCE=scraper`. |
+| Symptom                                       | Cause / fix                                                                                                                     |
+|-----------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------|
+| `Scraper read failed: HTTP 403`               | jina.ai rate-limited the session. Use `--fixture`, or wait and retry with `X_SOURCE=scraper`.                                   |
+| Hosted demo blocked by scraping               | Paste the post text/URL into the dashboard single-post fields, or use `POST /run` with `demoPost`; it is always dry-run.        |
+| Posts show `tasked` but `0 approval subtasks` | Real posts scored below `articleSimilarityThreshold` (0.7). Lower it to 0.5 to see drafts, or use a property-themed post.       |
+| `skipped: no-article-match`                   | The post text returned no Soofi matches (empty/off-topic). Expected.                                                            |
+| `skipped: below-task-threshold`               | `asanaTaskSimilarityThreshold` gated the parent task. Set it to 0 to always create parents.                                     |
+| `match-failed: …` on every post               | investors-mcp unreachable. The caller now self-heals on transient failures; re-run.                                             |
+| `--bedrock` errors                            | Missing AWS creds or the model isn't enabled in the region. Drop `--bedrock` to use the template client.                        |
+| `pnpm install` fails                          | Ensure Node ≥ 22 and pnpm 10 (`corepack enable`).                                                                               |
+| Empty run (`authors=0`)                       | `--author` didn't match the watchlist, or `X_SOURCE=fixture` (default) with no fixture — use `--fixture` or `X_SOURCE=scraper`. |

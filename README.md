@@ -46,10 +46,11 @@ The framework-free **domain core is complete, tested, and validated end to end**
 
 Deploy phase now has a lean CDK-backed slice: one Lambda serving both the
 dashboard and API through a public Function URL, DynamoDB state table,
-EventBridge Scheduler, DLQ, and self-resolving DLQ alarm. Pending before
-submission: hosted deploy smoke, live
-Asana sandbox credentials, LangSmith facade/flush, Bedrock prompt-cache wrapper,
-and an Amplify/Next dashboard if strict stack conformance is required.
+EventBridge Scheduler, DLQ, and self-resolving DLQ alarm. LangSmith tracing is
+wired for real (see below) and cross-account Bedrock invocation is supported
+via `BEDROCK_ASSUME_ROLE_ARN`. Pending before submission: hosted deploy smoke,
+live Asana sandbox credentials, Bedrock prompt-cache wrapper, and an
+Amplify/Next dashboard if strict stack conformance is required.
 
 ## Repository layout
 
@@ -120,8 +121,8 @@ Missing credentials degrade to dry-run + fixtures, never errors.
 | — (none) | Article matching | investors-mcp read tools are open; no token needed. |
 | `X_BEARER_TOKEN` | Live X polling | Optional. Without it, the credential-free scraper is used. |
 | `ASANA_PAT` + `ASANA_WORKSPACE_GID` + `ASANA_PROJECT_GID` | Creating Asana tasks | Without them, tasks render offline (dry-run). |
-| AWS creds + `AWS_REGION` | Bedrock drafting | Required for real LLM drafts. |
-| `LANGSMITH_API_KEY` + `LANGSMITH_PROJECT` | LLM run tracing | Optional; enables observable traces. |
+| AWS creds + `AWS_REGION` | Bedrock drafting | Required for real LLM drafts. Set `BEDROCK_ASSUME_ROLE_ARN` (+ optional `BEDROCK_ASSUME_ROLE_EXTERNAL_ID`, `BEDROCK_REGION`) to invoke Bedrock in a different account when the home account's quota is exhausted. |
+| `LANGSMITH_TRACING=true` + `LANGSMITH_API_KEY` + `LANGSMITH_PROJECT` | LLM run tracing | Optional; both `LANGSMITH_TRACING` and the key must be set to enable observable traces. |
 
 ## Running locally
 
@@ -158,6 +159,16 @@ hard allowlist — any other tool (e.g. the write tool `addInvestorParagraph`) t
 before a network call. No direct vector-store, blob, or database access anywhere.
 LLM calls go only through the Vercel AI SDK — no direct provider SDKs.
 
+## Known limitations
+
+- **Credential-free scraper is rate-limited upstream.** `X_SOURCE=scraper` reads
+  x.com through the public jina.ai reader; specific handles — including the
+  corpus author `ssafavi` — may intermittently return HTTP 403 from jina.ai/x.com
+  bot-detection or rate-limiting. This is expected and non-fatal: the per-author
+  try/catch in `pipeline/run.ts` isolates the failure to that author and the run
+  summary surfaces a specific "Scraper blocked (HTTP 403)…" warning rather than a
+  bare HTTP code. Configure `X_BEARER_TOKEN` for reliable live polling via the X API.
+
 ## Demo scenarios
 
 | Scenario | How it's exercised |
@@ -173,7 +184,7 @@ LLM calls go only through the Vercel AI SDK — no direct provider SDKs.
 | Compose link | Each subtask carries `https://twitter.com/intent/tweet?in_reply_to=…&text=…`. |
 | Threshold assignee + due-today | When articles qualify and a threshold assignee is configured, the parent is assigned and due today. |
 | Dry-run, no side effects | Dry-run renders would-be tasks and persists nothing. |
-| Traceable LLM runs | Drafting runs are traced to LangSmith (grouped by functionId); `traceId` surfaces on each tasked post. |
+| Traceable LLM runs | When `LANGSMITH_TRACING=true` and `LANGSMITH_API_KEY` are set, every drafting call is traced to LangSmith (AI SDK 7's `registerTelemetry` + `langsmith/experimental/vercel`, flushed before the Lambda returns); `traceId` — the LangSmith run name — surfaces on each tasked post. Without a key, drafting behaves identically and `traceId` is simply omitted (never a fabricated placeholder). |
 
 ## Local Dashboard
 
