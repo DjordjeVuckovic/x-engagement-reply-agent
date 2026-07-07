@@ -1,6 +1,7 @@
 import { generateObject, type LanguageModel } from "ai";
 import { createAmazonBedrock } from "@ai-sdk/amazon-bedrock";
 import { createAmazonBedrockAnthropic } from "@ai-sdk/amazon-bedrock/anthropic";
+import { fromNodeProviderChain, fromTemporaryCredentials } from "@aws-sdk/credential-providers";
 import type { Env } from "@chatot/shared";
 import { DraftOutputSchema, type DraftLlmClient } from "./contract.js";
 
@@ -110,7 +111,7 @@ export function createAiSdkDraftClient(
         prompt: req.prompt,
         temperature: options.temperature ?? 0.3,
         maxOutputTokens: options.maxOutputTokens ?? 1200,
-        experimental_repairText: async ({ text }) => repairStructuredJsonText(text),
+        experimental_repairText: ({ text }) => Promise.resolve(repairStructuredJsonText(text)),
         experimental_telemetry: req.telemetry
           ? { isEnabled: true, functionId: req.telemetry.functionId }
           : undefined,
@@ -120,11 +121,43 @@ export function createAiSdkDraftClient(
   };
 }
 
+// AWS region + credentials for Bedrock, with an env-gated cross-account mode
+// (mirrors packages/shared/src/bedrock.ts in the sibling oracle repo):
+//   - Single-account (default): BEDROCK_ASSUME_ROLE_ARN unset → ambient
+//     credential chain, calls Bedrock in AWS_REGION.
+//   - Cross-account: BEDROCK_ASSUME_ROLE_ARN set → the ambient identity
+//     assumes that role and calls Bedrock in BEDROCK_REGION (billed to the
+//     role's account) — for when the home account has no on-demand Bedrock
+//     quota left. Unset the var to switch back.
+
+function bedrockRegion(env: Env): string {
+  return env.BEDROCK_REGION ?? env.AWS_REGION;
+}
+
+function bedrockCredentialProvider(env: Env): ReturnType<typeof fromNodeProviderChain> {
+  if (env.BEDROCK_ASSUME_ROLE_ARN === undefined) return fromNodeProviderChain();
+  return fromTemporaryCredentials({
+    masterCredentials: fromNodeProviderChain(),
+    params: {
+      RoleArn: env.BEDROCK_ASSUME_ROLE_ARN,
+      RoleSessionName: "chatot-bedrock",
+      ...(env.BEDROCK_ASSUME_ROLE_EXTERNAL_ID === undefined
+        ? {}
+        : { ExternalId: env.BEDROCK_ASSUME_ROLE_EXTERNAL_ID }),
+    },
+    // STS runs in the Bedrock region so the assumed session targets the right
+    // regional endpoints.
+    clientConfig: { region: bedrockRegion(env) },
+  });
+}
+
 /** Build an Amazon Bedrock language model from environment configuration. */
 export function createBedrockModel(env: Env, modelId: string): LanguageModel {
+  const region = bedrockRegion(env);
+  const credentialProvider = bedrockCredentialProvider(env);
   const bedrock = isAnthropicBedrockModelId(modelId)
-    ? createAmazonBedrockAnthropic({ region: env.AWS_REGION })
-    : createAmazonBedrock({ region: env.AWS_REGION });
+    ? createAmazonBedrockAnthropic({ region, credentialProvider })
+    : createAmazonBedrock({ region, credentialProvider });
   return bedrock(modelId);
 }
 

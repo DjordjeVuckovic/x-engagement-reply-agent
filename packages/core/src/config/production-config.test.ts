@@ -19,7 +19,11 @@ describe("shipped production config", () => {
     expect(config.settings.articleSimilarityThreshold).toBeGreaterThanOrEqual(0);
     expect(config.settings.articleSimilarityThreshold).toBeLessThanOrEqual(1);
     expect(config.settings.defaultTopK).toBeLessThanOrEqual(20);
-    expect(config.settings.modelId).toMatch(/anthropic/);
+    // A real Bedrock model id/inference profile, not empty/garbage — not pinned
+    // to one vendor, since the shipped default may swap (e.g. amazon.nova-* when
+    // routed through the cross-account BEDROCK_ASSUME_ROLE_ARN path; see
+    // config/settings.yaml).
+    expect(config.settings.modelId).toMatch(/^(us\.)?(anthropic|amazon)\./);
 
     // Watchlist: at least three active watched authors for the demo.
     expect(config.origins.watchlist).toBe("file");

@@ -22,6 +22,7 @@ export interface ChatotAgentStackProps extends StackProps {
 
 const SECRET_ARN_ENV_KEYS = [
   "ASANA_PAT_SECRET_ARN",
+  "BEDROCK_ASSUME_ROLE_EXTERNAL_ID_SECRET_ARN",
   "INVESTORS_MCP_BEARER_SECRET_ARN",
   "LANGSMITH_API_KEY_SECRET_ARN",
   "RUN_TOKEN_SECRET_ARN",
@@ -44,6 +45,15 @@ export class ChatotAgentStack extends Stack {
     super(scope, id, props);
 
     Tags.of(this).add("project_name", props.projectName);
+
+    // Cross-account Bedrock invocation (see packages/core/src/draft/aiSdkClient.ts):
+    // the role ARN/region are needed at synth time to scope the sts:AssumeRole
+    // grant, so — like the account id in any other ARN — they're plain deploy-time
+    // config, not a credential. BEDROCK_ASSUME_ROLE_EXTERNAL_ID *is* the sensitive
+    // half (a confused-deputy guard, like a shared secret) and goes through
+    // Secrets Manager via BEDROCK_ASSUME_ROLE_EXTERNAL_ID_SECRET_ARN below, never
+    // as a plain env var.
+    const bedrockAssumeRoleArn = envValue("BEDROCK_ASSUME_ROLE_ARN");
 
     const stateTable = new dynamodb.Table(this, "StateTable", {
       partitionKey: { name: "pk", type: dynamodb.AttributeType.STRING },
@@ -76,6 +86,8 @@ export class ChatotAgentStack extends Stack {
         ASANA_TASK_SIMILARITY_FIELD_GID: envValue("ASANA_TASK_SIMILARITY_FIELD_GID"),
         ASANA_THRESHOLD_ASSIGNEE_GID: envValue("ASANA_THRESHOLD_ASSIGNEE_GID"),
         ASANA_WORKSPACE_GID: envValue("ASANA_WORKSPACE_GID"),
+        BEDROCK_ASSUME_ROLE_ARN: bedrockAssumeRoleArn,
+        BEDROCK_REGION: envValue("BEDROCK_REGION"),
         CONFIG_DIR: "./config",
         DRAFT_MODE: envValue("DRAFT_MODE", "bedrock"),
         DYNAMODB_TABLE_NAME: stateTable.tableName,
@@ -130,6 +142,14 @@ export class ChatotAgentStack extends Stack {
         resources: ["*"],
       })
     );
+    if (bedrockAssumeRoleArn) {
+      handler.addToRolePolicy(
+        new iam.PolicyStatement({
+          actions: ["sts:AssumeRole"],
+          resources: [bedrockAssumeRoleArn],
+        })
+      );
+    }
 
     for (const key of SECRET_ARN_ENV_KEYS) {
       const arn = envValue(key);

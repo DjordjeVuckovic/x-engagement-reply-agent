@@ -61,6 +61,14 @@ export const EnvSchema = z.object({
   // LLM (Amazon Bedrock via Vercel AI SDK)
   AWS_REGION: z.string().default("us-east-2"),
   DRAFT_MODE: z.enum(["bedrock", "template"]).default("bedrock"),
+  // Cross-account Bedrock invocation: unset (default) calls Bedrock in
+  // AWS_REGION with the ambient credential chain. Set BEDROCK_ASSUME_ROLE_ARN
+  // to have that ambient identity assume a role in another account and call
+  // Bedrock in BEDROCK_REGION instead — for when the home account has no
+  // on-demand Bedrock quota left.
+  BEDROCK_ASSUME_ROLE_ARN: optionalStr,
+  BEDROCK_ASSUME_ROLE_EXTERNAL_ID: optionalStr,
+  BEDROCK_REGION: optionalStr,
 
   // LangSmith tracing
   LANGSMITH_TRACING: envBool(false),

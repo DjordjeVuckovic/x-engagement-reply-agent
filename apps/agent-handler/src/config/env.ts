@@ -5,12 +5,21 @@ type SecretTarget = {
   readonly secretArnEnv: string;
   readonly targetEnv: keyof Pick<
     Env,
-    "ASANA_PAT" | "INVESTORS_MCP_BEARER" | "LANGSMITH_API_KEY" | "RUN_TOKEN" | "X_BEARER_TOKEN"
+    | "ASANA_PAT"
+    | "BEDROCK_ASSUME_ROLE_EXTERNAL_ID"
+    | "INVESTORS_MCP_BEARER"
+    | "LANGSMITH_API_KEY"
+    | "RUN_TOKEN"
+    | "X_BEARER_TOKEN"
   >;
 };
 
 const SECRET_TARGETS: readonly SecretTarget[] = [
   { secretArnEnv: "ASANA_PAT_SECRET_ARN", targetEnv: "ASANA_PAT" },
+  {
+    secretArnEnv: "BEDROCK_ASSUME_ROLE_EXTERNAL_ID_SECRET_ARN",
+    targetEnv: "BEDROCK_ASSUME_ROLE_EXTERNAL_ID",
+  },
   { secretArnEnv: "INVESTORS_MCP_BEARER_SECRET_ARN", targetEnv: "INVESTORS_MCP_BEARER" },
   { secretArnEnv: "LANGSMITH_API_KEY_SECRET_ARN", targetEnv: "LANGSMITH_API_KEY" },
   { secretArnEnv: "RUN_TOKEN_SECRET_ARN", targetEnv: "RUN_TOKEN" },

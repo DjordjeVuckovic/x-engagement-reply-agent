@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@ai-sdk/amazon-bedrock": "^5.0.12",
+    "@aws-sdk/credential-providers": "^3.726.1",
     "@chatot/shared": "workspace:*",
     "@modelcontextprotocol/sdk": "^1.29.0",
     "ai": "^7.0.15",

@@ -30,5 +30,11 @@ articleSimilarityThreshold: 0.7
 
 # Reply-drafting model. Must be an Amazon Bedrock model id / inference profile
 # enabled in the deploy account+region (LLM calls go through the Vercel AI SDK
-# Bedrock provider; direct provider SDKs are forbidden).
-modelId: us.anthropic.claude-sonnet-4-5-20250929-v1:0
+# Bedrock provider; direct provider SDKs are forbidden). Amazon Nova Pro (not
+# Anthropic) by default: the cross-account BEDROCK_ASSUME_ROLE_ARN path
+# intermittently hit "AWS Marketplace subscription" entitlement errors on
+# Anthropic models under the assumed role's session — Nova is an AWS-native
+# model with no separate Marketplace subscription, so it isn't exposed to that
+# failure mode. Swap back to an anthropic.*/us.anthropic.* id if that gets
+# resolved on the target account and Claude's reply voice is preferred.
+modelId: us.amazon.nova-pro-v1:0
