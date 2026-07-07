@@ -36,10 +36,14 @@ articleSimilarityThreshold: 0.7
 # successfully through this account. That account's Anthropic model-access
 # gap ("Model use case details have not been submitted") — previously hit by
 # Sonnet 4.5, Sonnet 4.6, and Haiku 4.5 alike — has since been resolved.
-# Verified live, 3 consecutive runs against a real detected post: 0 warnings,
-# 18/18 non-placeholder drafts every time. Roughly half still fail the
-# 280-char/verbatim-quote validator (a model-quality ceiling shared with every
-# model tried so far, not an access error) — compose links are correctly
-# withheld for those. Fall back to us.amazon.nova-pro-v1:0 (AWS-native, no
-# account-level gate at all) if this regresses.
+# Verified live, repeated runs against a real detected post: 0 warnings,
+# 18/18 non-placeholder drafts every time. draft/generate.ts's repair loop
+# gives issue-specific numeric guidance (exact chars over budget; repeat the
+# copy-exact-verbatim instruction) instead of a generic "fix everything" note,
+# which dropped the 280-char/verbatim-quote validation-failure rate from
+# ~50-65% to ~11-19% (verified live, 2 consecutive runs) — this was a
+# prompt/repair design gap, not a fixed model ceiling. Compose links are
+# correctly withheld for whatever still fails. Fall back to
+# us.amazon.nova-pro-v1:0 (AWS-native, no account-level gate at all) if this
+# regresses.
 modelId: us.anthropic.claude-sonnet-4-6

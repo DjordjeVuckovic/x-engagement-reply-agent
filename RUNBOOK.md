@@ -228,7 +228,7 @@ Credentials needed and what each unlocks are tabled in the README.
 
 | Symptom                                       | Cause / fix                                                                                                                     |
 |-----------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------|
-| `Scraper read failed: HTTP 403`               | jina.ai rate-limited the session. Use `--fixture`, or wait and retry with `X_SOURCE=scraper`.                                   |
+| `Scraper blocked (HTTP 403)`                  | jina.ai/x.com rate-limited or bot-detected the session. Use `--fixture`, or wait and retry with `X_SOURCE=scraper`.             |
 | Hosted demo blocked by scraping               | Paste the post text/URL into the dashboard single-post fields, or use `POST /run` with `demoPost`; it is always dry-run.        |
 | Posts show `tasked` but `0 approval subtasks` | Real posts scored below `articleSimilarityThreshold` (0.7). Lower it to 0.5 to see drafts, or use a property-themed post.       |
 | `skipped: no-article-match`                   | The post text returned no Soofi matches (empty/off-topic). Expected.                                                            |
