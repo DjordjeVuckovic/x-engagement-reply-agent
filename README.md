@@ -12,6 +12,10 @@ agent by editing files and redeploying.
 > The original assignment brief is preserved verbatim in [ASSIGNMENT.md](./ASSIGNMENT.md).
 > Step-by-step operator guide (verify, run, demo, deploy, troubleshoot): [RUNBOOK.md](./RUNBOOK.md).
 
+## Live runtime
+
+**https://34yx6kcbo3txmlb3goqadebgte0khoib.lambda-url.us-east-2.on.aws/** — hosted on AWS Lambda Function URL, public, no login, no setup. Also see `GET /status` and `GET /runs/:runKey`.
+
 ## Pipeline
 
 ```
