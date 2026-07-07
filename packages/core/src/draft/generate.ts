@@ -100,7 +100,9 @@ export async function draftRepliesForArticle(
       ? validateDraft(initial, { endWithQuestion: slot.endWithQuestion, context })
       : undefined;
 
-    if (!text || (validation && !validation.valid)) {
+    // Up to 2 repair attempts: some models (e.g. Nova) need more than one
+    // shot to land the exact-verbatim-quote constraint.
+    for (let attempt = 0; attempt < 2 && (!text || (validation && !validation.valid)); attempt++) {
       const repaired = await repairSlot({ input, slot, context, previous: text, validation });
       if (repaired) {
         const repairedValidation = validateDraft(repaired.text, {
